@@ -104,6 +104,7 @@ select { width: 100%; padding: 10px 12px; border: 1.5px solid rgba(26,58,92,0.15
         <option value="vf">✅ Vrai / ❌ Faux</option>
         <option value="fi">🎩 Formel / 💬 Informel</option>
         <option value="np">🧍 Une personne / 👥 Plusieurs personnes</option>
+        <option value="ae">🤲 Avoir / 🧍 Être</option>
         <option value="ph">1️⃣ Ponctuelle / 🔁 Habituelle</option>
         <option value="pf">⏱️ Présent / ⏩ Futur</option>
         <option value="r12">1️⃣ Réponse 1 / 2️⃣ Réponse 2</option>
@@ -236,6 +237,10 @@ const TYPES = {
   np: { nom: 'Une personne / Plusieurs personnes', reps: [
     { v: 'une', ico: '🧍', lib: 'Une personne' },
     { v: 'plusieurs', ico: '👥', lib: 'Plusieurs personnes' }
+  ]},
+  ae: { nom: 'Avoir / Être', reps: [
+    { v: 'avoir', ico: '🤲', lib: 'Avoir' },
+    { v: 'etre', ico: '🧍', lib: 'Être' }
   ]},
   ph: { nom: 'Ponctuelle / Habituelle', reps: [
     { v: 'ponctuelle', ico: '1️⃣', lib: 'Ponctuelle' },
