@@ -101,6 +101,9 @@ h2 { font-family: 'Playfair Display', serif; color: var(--bleu); font-size: 1.5r
 .pres-nom.sel { background: var(--bleu); color: #fff; border-color: var(--bleu); }
 .grille-img.pres-obj { padding: 10px; background: #fff; }
 .grille-img.pres-obj img { object-fit: contain; }
+.dir-slots { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 0.9rem 0; }
+.dir-slot { width: 64px; height: 64px; border: 2px dashed rgba(26,58,92,0.3); border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #fff; color: var(--gris); font-weight: 700; font-size: 1.3rem; }
+.dir-slot img { width: 100%; height: 100%; object-fit: contain; border-radius: 10px; }
 @media (max-width: 520px) { .grille-board { grid-template-columns: repeat(3, 1fr); } }
 .big-ico { font-size: 4rem; margin-bottom: 1rem; }
 .attente-dot { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--gris); margin:0 3px; animation: blink 1.4s infinite both; }
@@ -165,6 +168,8 @@ let monInitiales = null, monDocId = null;  // identité (initiales) de cette tab
 let maPartie = null;      // partieId auquel je suis inscrit
 let questions = [];       // questions du quiz courant (chargées quand la partie démarre)
 let selPresNom = null, selPresImg = null, presNoms = null, presObjets = null;
+let dirConsignes = [], dirSeq = [];
+async function chargerConsignes() { if (dirConsignes.length) return; try { const snap = await getDocs(collection(db, 'jeu-direct-directions')); dirConsignes = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b)=>(a.ordre??99)-(b.ordre??99)); } catch(e) { dirConsignes = []; } }
 function melangerTab(a){ const r=a.slice(); for(let i=r.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [r[i],r[j]]=[r[j],r[i]]; } return r; }
 let quizChargeId = null;
 let aVote = false;        // ai-je voté à la question courante ?
@@ -352,6 +357,7 @@ async function montrerQuestion() {
 
   if (etat.type === 'heure') { montrerHeure(q); return; }
   if (etat.type === 'pres') { montrerPres(q); return; }
+  if (etat.type === 'dir') { montrerDir(q); return; }
 
   let reps = TYPES[etat.type] || TYPES.ipo;
   if (etat.type === 'choix3' && Array.isArray(q.options)) {
@@ -457,6 +463,35 @@ window.voter = function(v) {
   montrerReponseRecue();
 
   // 2) enregistrer en arrière-plan (ne bloque pas l'écran) ; 1 réessai si échec
+  const ref = doc(db, COL_JOUEURS, monDocId);
+  const payload = { votes: mesVotes, score: monScore };
+  updateDoc(ref, payload).catch(() => { updateDoc(ref, payload).catch(()=>{}); });
+};
+
+// --- type "dir" : l'élève écoute et place 4 consignes dans l'ordre ---
+function dirSlotsHtml() { let h=''; for (let i=0;i<4;i++){ const c=dirConsignes.find(x=>x.id===dirSeq[i]); h+=`<div class="dir-slot">${c?`<img src="${c.image}"/>`:`<span>${i+1}</span>`}</div>`; } return h; }
+async function montrerDir(q) {
+  await chargerConsignes();
+  dirSeq = [];
+  const audioHtml = q.audio ? `<button class="audio-play" onclick="jouerAudioQ()">🔊 Écouter</button>` : '';
+  if (!dirConsignes.length) { zone.innerHTML = `${audioHtml}<div class="q-texte">Aucune consigne configurée.</div>`; return; }
+  const imgs = dirConsignes.map(c => `<button class="grille-img pres-obj" onclick="dirAjouter('${c.id}')"><img src="${c.image}" decoding="async" alt=""/></button>`).join('');
+  const texteHtml = q.texte ? `<div class="q-texte">${esc(q.texte)}</div>` : `<div class="q-texte" style="color:var(--gris)">👂 Écoute et place les 4 consignes dans l'ordre</div>`;
+  zone.innerHTML = `${audioHtml}${texteHtml}<div class="dir-slots" id="dir-slots">${dirSlotsHtml()}</div><div class="grille-board">${imgs}</div><div style="display:flex;gap:10px;justify-content:center;margin-top:0.9rem"><button class="rep" style="background:#8a94a6;max-width:150px" onclick="dirEffacer()">↩ Effacer</button><button class="rep" id="btn-valider-dir" style="background:var(--bleu);max-width:200px;opacity:.5" disabled onclick="voterDir()">Valider</button></div>`;
+}
+window.dirAjouter = function(id) { if (dirSeq.length >= 4) return; dirSeq.push(id); document.getElementById('dir-slots').innerHTML = dirSlotsHtml(); majValiderDir(); };
+window.dirEffacer = function() { dirSeq.pop(); document.getElementById('dir-slots').innerHTML = dirSlotsHtml(); majValiderDir(); };
+function majValiderDir() { const b = document.getElementById('btn-valider-dir'); if (b) { const ok = dirSeq.length === 4; b.disabled = !ok; b.style.opacity = ok ? '1' : '.5'; } }
+window.voterDir = function() {
+  if (aVote || dirSeq.length !== 4) return;
+  aVote = true;
+  const q = questions[etat.questionIndex];
+  const seq = Array.isArray(q.sequence) ? q.sequence : [];
+  const bon = seq.length === 4 && seq.every((v, i) => v === dirSeq[i]);
+  mesVotes['q' + etat.questionIndex] = dirSeq.join('>');
+  if (bon) monScore++;
+  derniereQuestionVotee = etat.questionIndex;
+  montrerReponseRecue();
   const ref = doc(db, COL_JOUEURS, monDocId);
   const payload = { votes: mesVotes, score: monScore };
   updateDoc(ref, payload).catch(() => { updateDoc(ref, payload).catch(()=>{}); });

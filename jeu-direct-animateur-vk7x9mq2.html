@@ -170,6 +170,8 @@ const TYPES = {
 const TYPE_NOMS = { ipo:'Interdit / Permis / Obligatoire', vf:'Vrai / Faux', fi:'Formel / Informel', np:'Une personne / Plusieurs personnes', ae:'Avoir / Être', ph:'Ponctuelle / Habituelle', pf:'Présent / Futur', r12:'Réponse 1 / 2', dd:'Demander / Donner', rp:'Réceptionniste / Patient', cv:'Client / Vendeur', an:"Aime / N'aime pas", cp:'Présent / Passé composé', ppf:'Passé / Présent / Futur', lp:'Locataire / Propriétaire', pi:"Présent / Imparfait", mp:"Météo présente / Prévision", pron:"Pronom : je / tu / il / elle", ligne:"Ligne du temps (année)", grille:"Grille d'images" };
 function estGrille() { return etat && etat.type === 'grille'; }
 function estHeure() { return etat && etat.type === 'heure'; }
+let dirConsignesAnim = [];
+async function chargerConsignesAnim() { if (dirConsignesAnim.length) return; try { const snap = await getDocs(collection(db, 'jeu-direct-directions')); dirConsignesAnim = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b)=>(a.ordre??99)-(b.ordre??99)); } catch(e) { dirConsignesAnim = []; } }
 function melanger(arr) { const a = arr.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 
 let quizzes = [];
@@ -355,6 +357,7 @@ function ecranResultats() {
   if (estGrille()) { ecranResultatsGrille(); return; }
   if (estHeure()) { ecranResultatsHeure(); return; }
   if (etat.type === 'pres') { ecranResultatsPres(); return; }
+  if (etat.type === 'dir') { ecranResultatsDir(); return; }
   const q = questions[etat.questionIndex];
   if (!q) return;
   const esc = x => String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -379,6 +382,33 @@ function ecranResultats() {
       <button class="btn btn-lg" onclick="${dernier ? 'finPartie()' : 'questionSuivante()'}">
         ${dernier ? 'Voir le classement final 🏆' : 'Question suivante →'}
       </button>
+    </div>`;
+}
+
+async function ecranResultatsDir() {
+  await chargerConsignesAnim();
+  const q = questions[etat.questionIndex];
+  if (!q) return;
+  const esc = x => String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const cle = 'q' + etat.questionIndex;
+  const seq = Array.isArray(q.sequence) ? q.sequence : [];
+  let repondu = 0, bons = 0;
+  joueurs.forEach(j => {
+    const v = j.votes && j.votes[cle];
+    if (!v) return;
+    repondu++;
+    const arr = String(v).split('>');
+    if (arr.length === seq.length && arr.every((x, i) => x === seq[i])) bons++;
+  });
+  const dernier = etat.questionIndex >= questions.length - 1;
+  const imgs = seq.map(id => { const c = dirConsignesAnim.find(x => x.id === id); return c ? `<img src="${c.image}" style="width:78px;height:78px;object-fit:contain;border:3px solid var(--vert);border-radius:12px;background:#fff"/>` : ''; }).join('<span style="font-size:1.7rem;color:var(--gris);align-self:center">→</span>');
+  stage.innerHTML = `
+    <div class="q-wrap">
+      <div class="q-num">Question ${etat.questionIndex + 1} / ${questions.length} — Résultats</div>
+      <div class="q-texte" style="font-size:1.4rem">${q.texte ? esc(q.texte) : 'La bonne séquence'}</div>
+      <div style="display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:0.8rem 0">${imgs}</div>
+      <div class="votes-compteur" style="font-size:1.6rem">✅ ${bons} / ${repondu} ont la bonne séquence</div>
+      <button class="btn btn-lg" style="margin-top:1rem" onclick="${dernier ? 'finPartie()' : 'questionSuivante()'}">${dernier ? 'Voir le classement final 🏆' : 'Question suivante →'}</button>
     </div>`;
 }
 
