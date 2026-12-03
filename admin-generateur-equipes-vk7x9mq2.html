@@ -140,7 +140,7 @@ textarea{width:100%;min-height:130px;border:1px solid var(--line);border-radius:
     <button class="btn main" type="button" id="go">Faire les équipes</button>
   </div>
   <div class="ctrl">
-    <label class="tog"><input type="checkbox" id="hideLv"> Cacher les forces (pour projeter en classe)</label>
+    <label class="tog"><input type="checkbox" id="showLv"> Montrer les forces par équipe</label>
     <label class="tog"><input type="checkbox" id="big"> Gros texte</label>
     <button class="btn" type="button" id="copy">Copier les équipes</button>
     <span id="copied" class="hint" aria-live="polite"></span>
@@ -231,12 +231,12 @@ function render(){
     return `<article class="team" style="--c:${c};animation-delay:${i*60}ms"><header><b>Équipe ${nm}</b><span>force ${tot} · moy. ${(tot/t.length).toFixed(1).replace(".",",")}</span></header>
     <ul>${t.map(s=>`<li><span>${esc(s.n)}</span><span class="dots" aria-label="force ${s.f}">${dots(s.f)}</span></li>`).join("")}</ul></article>`}).join("")}</div>
     <p class="bal dots-note">${gap<=0.35?"Très bien équilibré":gap<=0.75?"Bien équilibré":"Équilibre approximatif (peu d'étudiants ou forces très différentes)"} : écart de ${gap.toFixed(2).replace(".",",")} point entre la moyenne la plus haute et la plus basse. Chaque équipe reçoit autant que possible le même nombre de forts (4–5) et de plus faibles (1–2).</p>`;
-  $("right").classList.toggle("hide",$("hideLv").checked);
-  out.querySelector(".bal").hidden=$("hideLv").checked;
+  $("right").classList.toggle("hide",!$("showLv").checked);
+  out.querySelector(".bal").hidden=!$("showLv").checked;
 }
 $("hideLvList").onchange=()=>$("list").classList.toggle("hide-lv",$("hideLvList").checked);
 $("go").onclick=()=>{last=make();render()};
-$("hideLv").onchange=()=>{if(last)render()};
+$("showLv").onchange=()=>{if(last)render()};
 $("big").onchange=()=>$("right").classList.toggle("proj",$("big").checked);
 $("copy").onclick=async()=>{
   if(!last){$("copied").textContent="Faites d'abord les équipes.";return}
