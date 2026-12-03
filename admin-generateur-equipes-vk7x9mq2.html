@@ -61,6 +61,7 @@ details{margin-top:14px}
 summary{cursor:pointer;font-weight:600;padding:6px 0}
 textarea{width:100%;min-height:130px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);font-size:16px}
 .count{font-size:14px;color:var(--mute);margin-bottom:6px}
+#list.hide-lv .lv{display:none}
 </style>
 
 <header class="top">
@@ -75,6 +76,7 @@ textarea{width:100%;min-height:130px;border:1px solid var(--line);border-radius:
   <h2 id="tc">La classe</h2>
   <div class="count" id="count"></div>
   <div id="list"></div>
+  <label class="tog" style="margin:10px 0 4px"><input type="checkbox" id="hideLvList" checked> Cacher les forces (pour projeter la liste)</label>
   <form class="add" id="addf">
     <input id="newName" placeholder="Nom de l'étudiant" aria-label="Nom de l'étudiant" autocomplete="off">
     <button class="btn" type="submit">Ajouter</button>
@@ -232,6 +234,7 @@ function render(){
   $("right").classList.toggle("hide",$("hideLv").checked);
   out.querySelector(".bal").hidden=$("hideLv").checked;
 }
+$("hideLvList").onchange=()=>$("list").classList.toggle("hide-lv",$("hideLvList").checked);
 $("go").onclick=()=>{last=make();render()};
 $("hideLv").onchange=()=>{if(last)render()};
 $("big").onchange=()=>$("right").classList.toggle("proj",$("big").checked);
@@ -241,6 +244,7 @@ $("copy").onclick=async()=>{
   try{await navigator.clipboard.writeText(txt);$("copied").textContent="Copié !"}catch(e){$("copied").textContent="Copie impossible ici. Sélectionnez le texte à la main."}
 };
 renderList();
+$("list").classList.toggle("hide-lv",$("hideLvList").checked);
 }
 </script>
 </body>
