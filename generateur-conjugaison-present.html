@@ -90,13 +90,18 @@ nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; a
 @media(min-width:601px) and (pointer:coarse){.kb{max-width:680px;gap:7px}.kb div{gap:6px}.kb button{max-width:58px;min-height:56px;font-size:23px}.kb .del{max-width:80px}}
 .acc button{min-width:48px;padding:0 12px;background:var(--bg);color:var(--ink);border:2px solid var(--line);font-size:20px}
 .p{background:var(--navy);color:#fff}.s{background:var(--bg);color:var(--ink);border:2px solid var(--line)}
-.btns{margin-top:14px}
+.btns{margin-top:10px;gap:8px}
+.verif{display:inline-flex;align-items:center;gap:8px;margin-top:14px;min-height:50px;padding:0 26px;font-size:18px;font-weight:700;border-radius:14px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.verif svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.verif:active{transform:translateY(3px);box-shadow:none}
+.btns .s{min-height:42px;font-size:15px;padding:0 16px}
 .choix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px}
 .choix button{font-size:clamp(20px,3vw,28px);min-height:72px;background:var(--bg);color:var(--ink);border:2px solid var(--line)}
 .choix button.ok{border-color:var(--ok);color:var(--ok)}.choix button.no{border-color:var(--bad);color:var(--bad);text-decoration:line-through}
 #fb{min-height:64px;margin-top:14px;font-size:20px}
 #fb .big{font-size:clamp(26px,4vw,36px);font-weight:700}
 #fb .end{color:var(--coral)}
+.minuteur{height:5px;border-radius:5px;background:var(--line);margin-top:10px;overflow:hidden}.minuteur i{display:block;height:100%;width:100%;background:var(--teal);transform-origin:left;animation:vider 5s linear forwards}@keyframes vider{to{transform:scaleX(0)}}
 .good{color:var(--ok)}.bad{color:var(--bad)}
 .hint{color:inherit;opacity:.85;font-size:17px}
 .score{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:16px;opacity:.85}
@@ -122,8 +127,8 @@ nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; a
         <div class="lead" id="lead2"></div>
         <div class="choix" id="choix"></div>
       </div>
+      <div><button class="p verif" id="verif" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 12.5 9.5 18 20 6.5"/></svg>Vérifier</button></div>
       <div class="row btns">
-        <button class="p" id="verif" type="submit">Vérifier</button>
         <button class="s" id="indice" type="button">Indice</button>
         <button class="s" id="ecoute" type="button">Écouter</button>
         <button class="s" id="suiv" type="button">Suivant</button>
@@ -246,16 +251,19 @@ function noter(res){
   done=true;tot++;
   const a=cur.f.map(avecFin).join(" <span class='hint'>ou</span> ");
   if(res==="ok"){sc++;ser++;$("fb").innerHTML=`<span class="good">Bravo !</span> <span class="big">${a}</span>`;const c0=cur;setTimeout(()=>{if(cur===c0)tirer()},1300);}
-  else{ser=0;$("fb").innerHTML=(res==="acc"?`<span class="bad">Presque ! Attention aux accents.</span> `:`<span class="bad">Pas tout à fait.</span> `)+`La bonne réponse : <span class="big">${a}</span>`+(NOTE[cur.g.k]?`<div class="hint">${esc(NOTE[cur.g.k])}</div>`:"");}
+  else{ser=0;$("fb").innerHTML=(res==="acc"?`<span class="bad">Presque ! Attention aux accents.</span> `:`<span class="bad">Pas tout à fait.</span> `)+`La bonne réponse : <span class="big">${a}</span>`+(NOTE[cur.g.k]?`<div class="hint">${esc(NOTE[cur.g.k])}</div>`:"")+'<div class="minuteur" aria-hidden="true"><i></i></div>';const c1=cur;setTimeout(()=>{if(cur===c1)tirer()},5000);}
   $("sc").textContent=sc;$("tot").textContent=tot;$("ser").textContent=ser;
   $("rep").disabled=true;if(kmode==="mien"&&res!=="ok")$("suiv").focus({preventScroll:true});
 }
-$("f").addEventListener("submit",e=>{e.preventDefault();if(!cur)return;if(done){tirer();return;}
+$("f").addEventListener("submit",e=>{e.preventDefault();verifier();});
+$("rep").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();verifier();}});
+$("verif").addEventListener("click",verifier);
+function verifier(){if(!cur)return;if(done){tirer();return;}
   if(mode==="choisir")return;
   let v=norm($("rep").value);if(!v){$("rep").focus();return;}
   v=v.replace(new RegExp("^("+P.map(x=>x[0]).join("|")+")\\s+"),"").replace(/^j'\s*/,"");
   const fs=cur.f.map(norm);
-  if(fs.includes(v))noter("ok");else if(fs.map(noAcc).includes(noAcc(v)))noter("acc");else noter("no");});
+  if(fs.includes(v))noter("ok");else if(fs.map(noAcc).includes(noAcc(v)))noter("acc");else noter("no");}
 $("suiv").onclick=tirer;
 $("indice").onclick=()=>{if(!cur||done)return;const f=cur.f[0];
   $("fb").innerHTML=`<span class="hint">${esc(NOTE[cur.g.k]||"")}</span><div class="hint">Ça commence par : <b>${esc(cur.lead+f.slice(0,Math.max(1,Math.ceil(f.length/2))))}…</b></div>`;};
