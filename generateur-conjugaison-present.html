@@ -15,7 +15,7 @@
 html { scroll-behavior: smooth; }
 body { font-family: 'DM Sans', sans-serif; color: var(--texte); background: var(--creme); overflow-x:clip; font-size:17px; line-height:1.5; }
 button,input{font:inherit}
-button{cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:0 20px;font-weight:500}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:0 20px;font-weight:500}
 button:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
 p{margin:0}
 nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 0 5vw; height: 64px; background: rgba(255,255,255,0.95); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(26,58,92,0.08); }
@@ -30,15 +30,10 @@ nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; a
 .page-eyebrow { font-size: 0.75rem; font-weight: 500; letter-spacing: 2.5px; text-transform: uppercase; color: rgba(255,255,255,0.5); margin-bottom: 0.75rem; }
 .page-header h1 { font-family: 'Playfair Display', serif; font-size: clamp(2rem, 5vw, 3.2rem); color: var(--blanc); line-height: 1.1; margin-bottom: 0.6rem; }
 .page-header p { font-size: 1rem; color: rgba(255,255,255,0.65); font-weight: 300; max-width: 500px; }
-.tabs-wrap { background: var(--blanc); border-bottom: 1px solid rgba(26,58,92,0.08); position: sticky; top: 64px; z-index: 50; }
-.tab-row { display: flex; align-items: center; gap: 8px; padding: 10px 5vw; max-width: 1100px; margin: 0 auto; overflow-x: auto; scrollbar-width: none; }
-.tab { padding: 8px 18px; min-height:40px; border-radius: 22px; border: 1.5px solid rgba(26,58,92,0.12); background: transparent; color: var(--gris); font-size: 0.95rem; cursor: pointer; transition: all 0.2s; }
-.tab:hover { border-color: var(--bleu); color: var(--bleu); }
-.tab.active { background: var(--bleu); color: var(--blanc); border-color: var(--bleu); font-weight: 500; }
 .wrap{max-width:1040px;margin:0 auto}
 .band{padding:clamp(20px,3vw,40px) 5vw 5rem}
 .ans{border:1px solid rgba(26,58,92,0.08);box-shadow:var(--ombre)}
-@media (max-width:600px){ .page-header{padding:80px 5vw 18px} .page-header p,.page-eyebrow{display:none} .page-header h1{font-size:1.5rem;margin:0} .tab-row{padding:8px 5vw} .band{padding-top:12px} }
+@media (max-width:600px){ .page-header{padding:80px 5vw 18px} .page-header p,.page-eyebrow{display:none} .page-header h1{font-size:1.5rem;margin:0} .band{padding-top:12px} }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -57,12 +52,6 @@ nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; a
     <p>Un pronom, un verbe : trouvez la bonne forme.</p>
   </div>
 </div>
-<div class="tabs-wrap">
-  <div class="tab-row" role="tablist">
-    <button class="tab active" role="tab" id="t-prat" aria-selected="true">Je pratique</button>
-    <button class="tab" role="tab" id="t-classe" aria-selected="false">En classe</button>
-  </div>
-</div>
 <style>
 .stage{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:stretch}
 .card{border-radius:24px;padding:22px 18px;color:#fff;text-align:center;display:flex;flex-direction:column;justify-content:center;min-height:170px;box-shadow:0 10px 0 rgba(0,0,0,.14);transition:transform .25s}
@@ -72,7 +61,7 @@ nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; a
 .plus{align-self:center;font-size:40px;font-weight:700;color:var(--line)}
 .roll .card{transform:rotate(-3deg) scale(.96)}.roll .c-verb{transform:rotate(3deg) scale(.96)}
 .tag{display:inline-block;margin-top:8px;font-size:14px;background:rgba(255,255,255,.2);border-radius:99px;padding:2px 12px}
-@media(max-width:600px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.plus{display:none}.card{min-height:0;padding:12px 8px;border-radius:18px;box-shadow:0 6px 0 rgba(0,0,0,.14)}.card b{font-size:clamp(24px,8vw,34px)}.card small{font-size:13px}.tag{font-size:12px;margin-top:4px;padding:1px 8px}.ans{margin-top:14px;padding:14px}.band{padding-top:14px}.top p{display:none}.top h1{font-size:24px;margin-bottom:12px}.tag{display:none}.mode{margin-bottom:10px}.mode button{min-height:40px}#rep{min-height:52px}.lead{font-size:26px}}
+@media(max-width:600px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.plus{display:none}.card{min-height:0;padding:12px 8px;border-radius:18px;box-shadow:0 6px 0 rgba(0,0,0,.14)}.card b{font-size:clamp(19px,6vw,30px);overflow-wrap:normal;white-space:nowrap}.card small{font-size:13px}.tag{font-size:12px;margin-top:4px;padding:1px 8px}.ans{margin-top:14px;padding:14px}.band{padding-top:14px}.top p{display:none}.top h1{font-size:24px;margin-bottom:12px}.tag{display:none}.mode{margin-bottom:10px}.mode button{min-height:40px}#rep{min-height:52px}.lead{font-size:26px}}
 </style>
 <main class="band">
 <div class="wrap">
@@ -148,15 +137,6 @@ nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; a
     <div class="score"><span>Bonnes réponses : <b id="sc">0</b> / <b id="tot">0</b></span><span>Série : <b id="ser">0</b></span><button class="s" id="raz" type="button" style="min-height:36px;padding:0 12px;font-size:14px">Recommencer</button></div>
   </section>
 
-  <section class="ans" id="classe" hidden>
-    <div id="cRep" class="lead" style="min-height:56px;text-align:center"></div>
-    <div class="row btns" style="justify-content:center">
-      <button class="p" id="lancer">Lancer</button>
-      <button class="s" id="voir">Voir la réponse</button>
-      <button class="s" id="ecoute2">Écouter</button>
-    </div>
-    <p class="hint" style="text-align:center;margin-bottom:0">Projette l'écran. Barre d'espace : lancer. Touche Entrée : voir la réponse.</p>
-  </section>
 
 <style>
 .pick{margin-top:28px}
@@ -239,9 +219,9 @@ function tirer(){
   const st=$("stage");st.classList.add("roll");setTimeout(()=>st.classList.remove("roll"),250);
   $("pro").textContent=p[0];$("inf").textContent=inf;$("grp").textContent=g.n;
   $("lead").textContent=$("lead2").textContent=cur.lead.trim()==="j'"?"j'":cur.lead;
-  $("rep").value="";$("rep").disabled=false;$("fb").innerHTML="";$("cRep").textContent="";
+  $("rep").value="";$("rep").disabled=false;$("fb").innerHTML="";
   if(mode==="choisir")choix();
-  if(!$("prat").hidden&&mode==="ecrire"&&kmode==="mien")$("rep").focus({preventScroll:true});
+  if(mode==="ecrire"&&kmode==="mien")$("rep").focus({preventScroll:true});
 }
 function choix(){
   const all=[...new Set(g6(cur).flatMap(forms))].filter(x=>!cur.f.includes(x));
@@ -265,10 +245,10 @@ function avecFin(f){
 function noter(res){
   done=true;tot++;
   const a=cur.f.map(avecFin).join(" <span class='hint'>ou</span> ");
-  if(res==="ok"){sc++;ser++;$("fb").innerHTML=`<span class="good">Bravo !</span> <span class="big">${a}</span>`;}
+  if(res==="ok"){sc++;ser++;$("fb").innerHTML=`<span class="good">Bravo !</span> <span class="big">${a}</span>`;const c0=cur;setTimeout(()=>{if(cur===c0)tirer()},1300);}
   else{ser=0;$("fb").innerHTML=(res==="acc"?`<span class="bad">Presque ! Attention aux accents.</span> `:`<span class="bad">Pas tout à fait.</span> `)+`La bonne réponse : <span class="big">${a}</span>`+(NOTE[cur.g.k]?`<div class="hint">${esc(NOTE[cur.g.k])}</div>`:"");}
   $("sc").textContent=sc;$("tot").textContent=tot;$("ser").textContent=ser;
-  $("rep").disabled=true;if(kmode==="mien")$("suiv").focus({preventScroll:true});
+  $("rep").disabled=true;if(kmode==="mien"&&res!=="ok")$("suiv").focus({preventScroll:true});
 }
 $("f").addEventListener("submit",e=>{e.preventDefault();if(!cur)return;if(done){tirer();return;}
   if(mode==="choisir")return;
@@ -280,21 +260,27 @@ $("suiv").onclick=tirer;
 $("indice").onclick=()=>{if(!cur||done)return;const f=cur.f[0];
   $("fb").innerHTML=`<span class="hint">${esc(NOTE[cur.g.k]||"")}</span><div class="hint">Ça commence par : <b>${esc(cur.lead+f.slice(0,Math.max(1,Math.ceil(f.length/2))))}…</b></div>`;};
 
-function parler(){if(!cur)return;try{const u=new SpeechSynthesisUtterance(full(cur.f[0]));const vs=speechSynthesis.getVoices();
-  u.voice=vs.find(v=>v.lang==="fr-CA")||vs.find(v=>v.lang&&v.lang.startsWith("fr"))||null;u.lang=u.voice?u.voice.lang:"fr-CA";u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){$("fb").innerHTML+='<div class="hint">Le son ne marche pas sur cet appareil.</div>';}}
-$("ecoute").onclick=parler;$("ecoute2").onclick=()=>{voir();parler();};
+let VOIX=[];const chargerVoix=()=>{try{VOIX=speechSynthesis.getVoices()||[]}catch(e){}};
+try{chargerVoix();speechSynthesis.addEventListener("voiceschanged",chargerVoix)}catch(e){}
+function parler(){if(!cur)return;
+  const msg='<div class="hint">Pas de son ? Sur iPhone, vérifie que le bouton silence est désactivé et que le volume est monté.</div>';
+  if(!("speechSynthesis" in window)){$("fb").innerHTML+='<div class="hint">Le son ne marche pas sur cet appareil.</div>';return;}
+  try{
+    const synth=window.speechSynthesis;if(!VOIX.length)chargerVoix();
+    const u=new SpeechSynthesisUtterance(full(cur.f[0]));
+    const v=VOIX.find(x=>x.lang&&x.lang.replace("_","-")==="fr-CA")||VOIX.find(x=>x.lang&&x.lang.toLowerCase().startsWith("fr"));
+    if(v)u.voice=v;u.lang=v?v.lang:"fr-CA";u.rate=.85;u.volume=1;
+    let parti=false;u.onstart=()=>{parti=true};
+    const go=()=>{try{synth.resume()}catch(e){}synth.speak(u);setTimeout(()=>{if(!parti&&!synth.speaking&&!$("fb").innerHTML.includes("bouton silence"))$("fb").innerHTML+=msg},1500)};
+    if(synth.speaking||synth.pending){synth.cancel();setTimeout(go,120)}else go();
+  }catch(e){$("fb").innerHTML+='<div class="hint">Le son ne marche pas sur cet appareil.</div>';}}
+$("ecoute").onclick=parler;
 
 function setMode(m){mode=m;store.mode=m;save();$("m-ecrire").setAttribute("aria-pressed",m==="ecrire");$("m-choisir").setAttribute("aria-pressed",m==="choisir");
   $("zEcrire").hidden=m!=="ecrire";document.querySelector(".ksw").hidden=m!=="ecrire";$("zChoisir").hidden=m!=="choisir";$("verif").hidden=m==="choisir";tirer();}
 $("m-ecrire").onclick=()=>setMode("ecrire");$("m-choisir").onclick=()=>setMode("choisir");
 $("raz").onclick=()=>{sc=tot=ser=0;$("sc").textContent=$("tot").textContent=$("ser").textContent="0";tirer();};
 
-function voir(){if(!cur)return;revealed=true;$("cRep").innerHTML=cur.f.map(avecFin).join(" <span class='hint'>ou</span> ");}
-$("lancer").onclick=tirer;$("voir").onclick=voir;
-function onglet(c){$("t-prat").setAttribute("aria-selected",!c);$("t-classe").setAttribute("aria-selected",c);$("t-prat").classList.toggle("active",!c);$("t-classe").classList.toggle("active",c);$("prat").hidden=c;$("classe").hidden=!c;location.hash=c?"classe":"pratique";tirer();}
-$("t-prat").onclick=()=>onglet(false);$("t-classe").onclick=()=>onglet(true);
-document.addEventListener("keydown",e=>{if($("classe").hidden||e.target.tagName==="INPUT")return;
-  if(e.code==="Space"&&e.target.tagName!=="BUTTON"){e.preventDefault();tirer();}else if(e.key==="Enter"&&e.target.tagName!=="BUTTON"){e.preventDefault();voir();}});
 
 const ROWS=["qwertyuiop".split(""),"asdfghjkl".split(""),"zxcvbnm".split(""),"éèêëàâ".split(""),"çîïôûù".split("")];
 $("kb").innerHTML=ROWS.map((r,i)=>`<div class="${i>=3?"acc2":""}">${r.map(c=>`<button type="button" data-k="${esc(c)}">${esc(c)}</button>`).join("")}${i===2?'<button type="button" class="del" data-k="del" aria-label="Effacer" title="Effacer">⌫</button>':""}</div>`).join("");
@@ -306,7 +292,6 @@ function setK(m){kmode=m;store.kmode=m;save();$("k-mien").setAttribute("aria-pre
 $("k-mien").onclick=()=>setK("mien");$("k-ecran").onclick=()=>setK("ecran");
 setK(kmode);
 setMode(mode);
-if(location.hash==="#classe")onglet(true);
 }
 </script>
 </body>
