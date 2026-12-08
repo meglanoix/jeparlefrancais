@@ -75,7 +75,7 @@ nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; a
 .ans{margin-top:22px;background:var(--soft);border-radius:22px;padding:22px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .lead{font-size:clamp(26px,4vw,38px);font-weight:700;white-space:nowrap}
-#rep{flex:1 1 220px;font-size:clamp(24px,3.6vw,34px);padding:8px 16px;min-height:60px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink)}
+#rep{flex:1 1 120px;font-size:clamp(24px,3.6vw,34px);padding:8px 16px;min-height:60px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink)}
 .acc{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .ksw{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
 .ksw button{min-height:40px;font-size:15px;background:var(--bg);color:var(--ink);border:2px solid var(--line)}
@@ -98,7 +98,9 @@ nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; a
 .choix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px}
 .choix button{font-size:clamp(20px,3vw,28px);min-height:72px;background:var(--bg);color:var(--ink);border:2px solid var(--line)}
 .choix button.ok{border-color:var(--ok);color:var(--ok)}.choix button.no{border-color:var(--bad);color:var(--bad);text-decoration:line-through}
-#fb{min-height:64px;margin-top:14px;font-size:20px}
+#fb{margin-top:10px;font-size:19px;line-height:1.35}#fb:empty{margin:0}
+#fb .big{white-space:nowrap}
+@media(max-width:600px){#fb{font-size:16px}#fb .big{font-size:24px!important}#fb .hint{font-size:15px}}
 #fb .big{font-size:clamp(26px,4vw,36px);font-weight:700}
 #fb .end{color:var(--coral)}
 .minuteur{height:5px;border-radius:5px;background:var(--line);margin-top:10px;overflow:hidden}.minuteur i{display:block;height:100%;width:100%;background:var(--teal);transform-origin:left;animation:vider 5s linear forwards}@keyframes vider{to{transform:scaleX(0)}}
@@ -118,10 +120,11 @@ nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; a
     </div>
     <form id="f" autocomplete="off">
       <div id="zEcrire">
-        <div class="row">
+        <div class="row" id="rowRep" style="flex-wrap:nowrap">
           <span class="lead" id="lead"></span>
           <input id="rep" aria-label="Ta réponse" autocapitalize="off" spellcheck="false">
         </div>
+        <div id="fb" aria-live="polite"></div>
                 <div class="kb" id="kb" hidden></div>
       </div>
       <div id="zChoisir" hidden>
@@ -139,8 +142,7 @@ nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; a
           <button type="button" id="k-ecran" aria-pressed="false">Clavier à l'écran</button>
         </div>
     </form>
-    <div id="fb" aria-live="polite"></div>
-    <div class="score"><span>Bonnes réponses : <b id="sc">0</b> / <b id="tot">0</b></span><span>Série : <b id="ser">0</b></span><button class="s" id="raz" type="button" style="min-height:36px;padding:0 12px;font-size:14px">Recommencer</button></div>
+    <div class="score"><span>Bonnes réponses : <b id="sc">0</b> / <b id="tot">0</b></span><span>Série : <b id="ser">0</b></span></div>
   </section>
 
 
@@ -286,9 +288,8 @@ function parler(){if(!cur)return;
 $("ecoute").onclick=parler;
 
 function setMode(m){mode=m;store.mode=m;save();$("m-ecrire").setAttribute("aria-pressed",m==="ecrire");$("m-choisir").setAttribute("aria-pressed",m==="choisir");
-  $("zEcrire").hidden=m!=="ecrire";document.querySelector(".ksw").hidden=m!=="ecrire";$("zChoisir").hidden=m!=="choisir";$("verif").hidden=m==="choisir";tirer();}
+  $("zEcrire").hidden=m!=="ecrire";if(m==="ecrire")$("rowRep").after($("fb"));else $("choix").after($("fb"));document.querySelector(".ksw").hidden=m!=="ecrire";$("zChoisir").hidden=m!=="choisir";$("verif").hidden=m==="choisir";tirer();}
 $("m-ecrire").onclick=()=>setMode("ecrire");$("m-choisir").onclick=()=>setMode("choisir");
-$("raz").onclick=()=>{sc=tot=ser=0;$("sc").textContent=$("tot").textContent=$("ser").textContent="0";tirer();};
 
 
 const ROWS=["qwertyuiop".split(""),"asdfghjkl".split(""),"zxcvbnm".split(""),"éèêëàâ".split(""),"çîïôûù".split("")];
