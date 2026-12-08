@@ -59,16 +59,16 @@ nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; a
 .card b{font-size:clamp(36px,6vw,64px);line-height:1.05;font-weight:700;overflow-wrap:anywhere}
 .c-pro{background:var(--teal)}.c-verb{background:var(--coral)}
 .plus{align-self:center;font-size:40px;font-weight:700;color:var(--line)}
-.roll .card{transform:rotate(-3deg) scale(.96)}.roll .c-verb{transform:rotate(3deg) scale(.96)}
+.roll .card{transform:rotate(3deg) scale(.96)}.roll .c-verb{transform:rotate(-3deg) scale(.96)}
 .tag{display:inline-block;margin-top:8px;font-size:14px;background:rgba(255,255,255,.2);border-radius:99px;padding:2px 12px}
 @media(max-width:600px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.plus{display:none}.card{min-height:0;padding:12px 8px;border-radius:18px;box-shadow:0 6px 0 rgba(0,0,0,.14)}.card b{font-size:clamp(19px,6vw,30px);overflow-wrap:normal;white-space:nowrap}.card small{font-size:13px}.tag{font-size:12px;margin-top:4px;padding:1px 8px}.ans{margin-top:14px;padding:14px}.band{padding-top:14px}.top p{display:none}.top h1{font-size:24px;margin-bottom:12px}.tag{display:none}.mode{margin-bottom:10px}.mode button{min-height:40px}#rep{min-height:52px}.lead{font-size:26px}}
 </style>
 <main class="band">
 <div class="wrap">
   <div class="stage" id="stage">
-    <div class="card c-pro"><small>Pronom</small><b id="pro"></b></div>
-    <div class="plus" aria-hidden="true">+</div>
     <div class="card c-verb"><small>Verbe</small><b id="inf"></b><span class="tag" id="grp"></span></div>
+    <div class="plus" aria-hidden="true">+</div>
+    <div class="card c-pro"><small>Pronom</small><b id="pro"></b></div>
   </div>
 
 <style>
@@ -106,14 +106,15 @@ nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; a
 .hint{color:inherit;opacity:.85;font-size:17px}
 .score{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:16px;opacity:.85}
 .mode{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
-.mode button{background:var(--bg);color:var(--ink);border:2px solid var(--line);min-height:44px}
+.mode button{display:inline-flex;align-items:center;gap:8px;background:var(--bg);color:var(--ink);border:2px solid var(--line);min-height:44px}
+.mode svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .mode button[aria-pressed=true]{border-color:var(--teal);background:var(--teal);color:#fff}
 @media(max-width:600px){.choix{grid-template-columns:1fr}}
 </style>
   <section class="ans" id="prat">
     <div class="mode">
-      <button id="m-ecrire" aria-pressed="true">J'écris</button>
-      <button id="m-choisir" aria-pressed="false">Je choisis</button>
+      <button id="m-ecrire" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>Écrire le verbe</button>
+      <button id="m-choisir" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="5" rx="1"/><rect x="3" y="15" width="5" height="5" rx="1"/><path d="M11 6.5h10M11 17.5h10"/></svg>Choisir la bonne réponse</button>
     </div>
     <form id="f" autocomplete="off">
       <div id="zEcrire">
