@@ -60,7 +60,8 @@ nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; a
 const CATEGORIES = [
   { col: 'fc-informel', titre: 'Les questions pour faire connaissance', emoji: '💬', sous: 'Poser des questions (informel)' },
   { col: 'demander-infos-personnelles', titre: 'Demander les infos personnelles', emoji: '🗣️', sous: 'Les questions à poser' },
-  { href: 'quelle-heure-est-il.html', titre: "L'heure", emoji: '🕐', sous: 'Quelle heure est-il ?' }
+  { href: 'quelle-heure-est-il.html', titre: "L'heure", emoji: '🕐', sous: 'Quelle heure est-il ?' },
+  { href: 'activite-hasard.html', titre: 'Les activités', emoji: '🏃', sous: 'Une activité au hasard' }
 ];
 const grid = document.getElementById('cat-grid');
 grid.innerHTML = CATEGORIES.map(c =>
