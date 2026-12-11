@@ -535,6 +535,7 @@ async function renderRout() {
   if (!(routBanks[section]||[]).length) { imgs.innerHTML='<div style="color:var(--rouge);font-size:0.85rem">Aucune image dans cette section. Ajoute-les dans « Raconter sa routine ».</div>'; slots.innerHTML=''; return; }
   imgs.innerHTML=routImgHtml(section,routSeq,'routAjouter'); slots.innerHTML=routSlotsHtml(section,routSeq);
 }
+window.renderRout = renderRout;
 window.routAjouter=function(id){ const section=document.getElementById('rout-section').value; if(routSeq.includes(id))return; routSeq.push(id); document.getElementById('rout-images').innerHTML=routImgHtml(section,routSeq,'routAjouter'); document.getElementById('rout-slots').innerHTML=routSlotsHtml(section,routSeq); };
 window.routEffacer=function(){ const section=document.getElementById('rout-section').value; routSeq.pop(); document.getElementById('rout-images').innerHTML=routImgHtml(section,routSeq,'routAjouter'); document.getElementById('rout-slots').innerHTML=routSlotsHtml(section,routSeq); };
 let routSectionEdit = 'matin';
