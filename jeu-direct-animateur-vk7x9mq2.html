@@ -172,6 +172,9 @@ function estGrille() { return etat && etat.type === 'grille'; }
 function estHeure() { return etat && etat.type === 'heure'; }
 let dirConsignesAnim = [];
 async function chargerConsignesAnim() { if (dirConsignesAnim.length) return; try { const snap = await getDocs(collection(db, 'jeu-direct-directions')); dirConsignesAnim = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b)=>(a.ordre??99)-(b.ordre??99)); } catch(e) { dirConsignesAnim = []; } }
+const COL_ROUT_ANIM = { matin: 'routine-matin', ecole: 'routine-apres-ecole' };
+let routBanksAnim = {};
+async function chargerRoutineAnim(section) { if (routBanksAnim[section]) return routBanksAnim[section]; const col = COL_ROUT_ANIM[section] || COL_ROUT_ANIM.matin; try { const snap = await getDocs(collection(db, col)); routBanksAnim[section] = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b)=>(a.ordre??99)-(b.ordre??99)); } catch(e) { routBanksAnim[section] = []; } return routBanksAnim[section]; }
 function melanger(arr) { const a = arr.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 
 let quizzes = [];
@@ -358,6 +361,7 @@ function ecranResultats() {
   if (estHeure()) { ecranResultatsHeure(); return; }
   if (etat.type === 'pres') { ecranResultatsPres(); return; }
   if (etat.type === 'dir') { ecranResultatsDir(); return; }
+  if (etat.type === 'rout') { ecranResultatsRout(); return; }
   const q = questions[etat.questionIndex];
   if (!q) return;
   const esc = x => String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -405,6 +409,35 @@ async function ecranResultatsDir() {
   stage.innerHTML = `
     <div class="q-wrap">
       <div class="q-num">Question ${etat.questionIndex + 1} / ${questions.length} — Résultats</div>
+      <div class="q-texte" style="font-size:1.4rem">${q.texte ? esc(q.texte) : 'La bonne séquence'}</div>
+      <div style="display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:0.8rem 0">${imgs}</div>
+      <div class="votes-compteur" style="font-size:1.6rem">✅ ${bons} / ${repondu} ont la bonne séquence</div>
+      <button class="btn btn-lg" style="margin-top:1rem" onclick="${dernier ? 'finPartie()' : 'questionSuivante()'}">${dernier ? 'Voir le classement final 🏆' : 'Question suivante →'}</button>
+    </div>`;
+}
+
+async function ecranResultatsRout() {
+  const q = questions[etat.questionIndex];
+  if (!q) return;
+  const section = q.section === 'ecole' ? 'ecole' : 'matin';
+  const bank = await chargerRoutineAnim(section);
+  const esc = x => String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const cle = 'q' + etat.questionIndex;
+  const seq = Array.isArray(q.sequence) ? q.sequence : [];
+  let repondu = 0, bons = 0;
+  joueurs.forEach(j => {
+    const v = j.votes && j.votes[cle];
+    if (v === undefined || v === null || v === '') return;
+    repondu++;
+    const arr = String(v).split('>').filter(Boolean);
+    if (arr.length === seq.length && arr.every((x, i) => x === seq[i])) bons++;
+  });
+  const dernier = etat.questionIndex >= questions.length - 1;
+  const imgs = seq.map((id, i) => { const c = bank.find(x => x.id === id); return c ? `<div style="position:relative;display:inline-block"><span style="position:absolute;top:-6px;left:-6px;background:var(--vert);color:#fff;width:24px;height:24px;border-radius:50%;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:0.85rem">${i+1}</span><img src="${c.image}" style="width:82px;height:82px;object-fit:contain;border:3px solid var(--vert);border-radius:12px;background:#fff"/></div>` : ''; }).join('<span style="font-size:1.6rem;color:var(--gris);align-self:center">→</span>');
+  stage.innerHTML = `
+    <div class="q-wrap">
+      <div class="q-num">Question ${etat.questionIndex + 1} / ${questions.length} — Résultats</div>
+      <div class="sous" style="margin-bottom:0.4rem">${section === 'ecole' ? 'Après l\'école' : 'Le matin'}</div>
       <div class="q-texte" style="font-size:1.4rem">${q.texte ? esc(q.texte) : 'La bonne séquence'}</div>
       <div style="display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:0.8rem 0">${imgs}</div>
       <div class="votes-compteur" style="font-size:1.6rem">✅ ${bons} / ${repondu} ont la bonne séquence</div>

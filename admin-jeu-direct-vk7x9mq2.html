@@ -128,6 +128,7 @@ select { width: 100%; padding: 10px 12px; border: 1.5px solid rgba(26,58,92,0.15
         <option value="choix3">✏️ 3 choix de réponse (tu écris les réponses)</option>
         <option value="pres">🗣️ Présentations orales (choisir le nom + l'objet)</option>
         <option value="dir">🧭 Les directions (écouter et placer 4 consignes)</option>
+        <option value="rout">🌅 Raconter sa routine (écouter et placer les images dans l'ordre)</option>
       </select>
       <div class="row" style="margin-top:1.25rem">
         <button class="btn btn-primary" onclick="creerQuiz()">Créer le quiz</button>
@@ -202,6 +203,18 @@ select { width: 100%; padding: 10px 12px; border: 1.5px solid rgba(26,58,92,0.15
       <button type="button" class="btn" onclick="dirEffacer()" style="margin-bottom:10px">↩ Effacer</button>
       <div id="dir-images" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px"></div>
       <div style="font-size:0.82rem;color:var(--gris);margin-top:6px">Enregistre l'<strong>audio du trajet</strong>, puis touche les 4 consignes dans l'ordre (tu peux répéter une image).</div>
+      </div>
+      <div id="rout-zone" style="display:none">
+      <label>Section de la routine</label>
+      <select id="rout-section" onchange="renderRout()" style="width:100%;padding:10px;border:1.5px solid rgba(26,58,92,0.15);border-radius:8px;font-family:inherit;font-size:0.95rem;margin-bottom:10px">
+        <option value="matin">🌅 Le matin</option>
+        <option value="ecole">🏫 Après l'école</option>
+      </select>
+      <label>La bonne séquence — touche les images dans l'ordre</label>
+      <div id="rout-slots" style="display:flex;gap:8px;margin:8px 0;flex-wrap:wrap"></div>
+      <button type="button" class="btn" onclick="routEffacer()" style="margin-bottom:10px">↩ Effacer</button>
+      <div id="rout-images" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;max-height:340px;overflow-y:auto"></div>
+      <div style="font-size:0.82rem;color:var(--gris);margin-top:6px">Enregistre l'<strong>audio de la routine</strong>, choisis la section, puis touche les images dans l'ordre entendu (chaque image une seule fois).</div>
       </div>
       <div class="row" style="margin-top:1.25rem">
         <button class="btn btn-primary" onclick="saveq()">Ajouter la question</button>
@@ -322,7 +335,8 @@ const TYPES = {
   heure: { nom: 'L\'heure (écouter et écrire)', reps: [], heure: true },
   choix3: { nom: '3 choix de réponse', reps: [], choix3: true },
   pres: { nom: 'Présentations orales', reps: [], pres: true },
-  dir: { nom: 'Les directions (séquence)', reps: [], dir: true }
+  dir: { nom: 'Les directions (séquence)', reps: [], dir: true },
+  rout: { nom: 'Raconter sa routine (séquence)', reps: [], rout: true }
 };
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function libRep(type, v) {
@@ -506,19 +520,49 @@ async function renderDirEdit() {
 }
 window.dirAjouterEdit=function(id){ if(dirSeqEdit.length<4){ dirSeqEdit.push(id); document.getElementById('edit-dir-slots').innerHTML=dirSlotsHtml(dirSeqEdit); } };
 window.dirEffacerEdit=function(){ dirSeqEdit.pop(); document.getElementById('edit-dir-slots').innerHTML=dirSlotsHtml(dirSeqEdit); };
+// --- type "rout" : banque = une section de la routine (routine-matin / routine-apres-ecole) ---
+function estRout() { return (TYPES[quizCourant.type] || {}).rout === true; }
+const COL_ROUT = { matin: 'routine-matin', ecole: 'routine-apres-ecole' };
+let routBanks = {}, routSeq = [], routSeqEdit = [];
+async function chargerRoutBank(section) { if (routBanks[section]) return routBanks[section]; const col = COL_ROUT[section] || COL_ROUT.matin; try { const snap = await getDocs(collection(db, col)); routBanks[section] = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b)=>(a.ordre??99)-(b.ordre??99)); } catch(e) { routBanks[section] = []; } return routBanks[section]; }
+function routImgHtml(section, seq, fn) { const bank = routBanks[section] || []; return bank.map(c => { const pos = seq.indexOf(c.id); const used = pos >= 0 ? ' style="opacity:.42"' : ''; const badge = pos >= 0 ? `<span style="position:absolute;top:2px;right:2px;background:var(--vert,#1a7a4a);color:#fff;width:20px;height:20px;border-radius:50%;font-size:0.75rem;font-weight:800;display:flex;align-items:center;justify-content:center">${pos+1}</span>` : ''; return `<button type="button" class="dir-img" style="position:relative" onclick="${fn}('${c.id}')" title="${esc(c.texte||'')}"${used}><img src="${c.image}" alt=""/>${badge}</button>`; }).join(''); }
+function routSlotsHtml(section, seq) { const bank = routBanks[section] || []; if (!seq.length) return '<span style="color:var(--gris);font-size:0.85rem;align-self:center">Touche les images dans l\'ordre…</span>'; return seq.map((id,i)=>{ const c=bank.find(x=>x.id===id); return `<div class="dir-slot" style="position:relative">${c?`<img src="${c.image}"/>`:(i+1)}<span style="position:absolute;top:-6px;left:-6px;background:var(--vert,#1a7a4a);color:#fff;width:20px;height:20px;border-radius:50%;font-size:0.72rem;font-weight:800;display:flex;align-items:center;justify-content:center">${i+1}</span></div>`; }).join(''); }
+async function renderRout() {
+  const section = document.getElementById('rout-section').value;
+  routSeq = [];
+  await chargerRoutBank(section);
+  const imgs=document.getElementById('rout-images'), slots=document.getElementById('rout-slots');
+  if (!(routBanks[section]||[]).length) { imgs.innerHTML='<div style="color:var(--rouge);font-size:0.85rem">Aucune image dans cette section. Ajoute-les dans « Raconter sa routine ».</div>'; slots.innerHTML=''; return; }
+  imgs.innerHTML=routImgHtml(section,routSeq,'routAjouter'); slots.innerHTML=routSlotsHtml(section,routSeq);
+}
+window.routAjouter=function(id){ const section=document.getElementById('rout-section').value; if(routSeq.includes(id))return; routSeq.push(id); document.getElementById('rout-images').innerHTML=routImgHtml(section,routSeq,'routAjouter'); document.getElementById('rout-slots').innerHTML=routSlotsHtml(section,routSeq); };
+window.routEffacer=function(){ const section=document.getElementById('rout-section').value; routSeq.pop(); document.getElementById('rout-images').innerHTML=routImgHtml(section,routSeq,'routAjouter'); document.getElementById('rout-slots').innerHTML=routSlotsHtml(section,routSeq); };
+let routSectionEdit = 'matin';
+async function renderRoutEdit() {
+  routSectionEdit = document.getElementById('edit-rout-section').value;
+  await chargerRoutBank(routSectionEdit);
+  document.getElementById('edit-rout-images').innerHTML=routImgHtml(routSectionEdit,routSeqEdit,'routAjouterEdit');
+  document.getElementById('edit-rout-slots').innerHTML=routSlotsHtml(routSectionEdit,routSeqEdit);
+}
+window.routChangerSectionEdit=function(){ routSeqEdit=[]; renderRoutEdit(); };
+window.routAjouterEdit=function(id){ if(routSeqEdit.includes(id))return; routSeqEdit.push(id); document.getElementById('edit-rout-images').innerHTML=routImgHtml(routSectionEdit,routSeqEdit,'routAjouterEdit'); document.getElementById('edit-rout-slots').innerHTML=routSlotsHtml(routSectionEdit,routSeqEdit); };
+window.routEffacerEdit=function(){ routSeqEdit.pop(); document.getElementById('edit-rout-images').innerHTML=routImgHtml(routSectionEdit,routSeqEdit,'routAjouterEdit'); document.getElementById('edit-rout-slots').innerHTML=routSlotsHtml(routSectionEdit,routSeqEdit); };
 function renderRepChoix() {
   const grille = estGrille();
   const heure = estHeure();
   const choix3 = estChoix3();
   const pres = estPres();
   const dir = estDir();
+  const rout = estRout();
   document.getElementById('import-zone').style.display = grille ? '' : 'none';
-  document.getElementById('rep-zone').style.display = (grille || heure || choix3 || pres || dir) ? 'none' : '';
+  document.getElementById('rep-zone').style.display = (grille || heure || choix3 || pres || dir || rout) ? 'none' : '';
   document.getElementById('heure-zone').style.display = heure ? '' : 'none';
   document.getElementById('choix3-zone').style.display = choix3 ? '' : 'none';
   document.getElementById('pres-zone').style.display = pres ? '' : 'none';
   document.getElementById('dir-zone').style.display = dir ? '' : 'none';
+  document.getElementById('rout-zone').style.display = rout ? '' : 'none';
   if (dir) { dirSeq = []; renderDir(); }
+  if (rout) { routSeq = []; renderRout(); }
   document.getElementById('texte-label').textContent = grille ? 'Mot (ex. : lavable) — optionnel, non montré à l\'élève' : (pres ? 'Texte — le jour et l\'heure (ex. : Lundi 25 mars — 11 h 00)' : 'Texte de la question (ex. : Stationner ici)');
   document.getElementById('texte').placeholder = grille ? 'lavable' : (pres ? 'Lundi 25 mars — 11 h 00' : 'Stationner ici');
   document.getElementById('image-label').textContent = (grille || pres) ? 'Image de l\'objet (obligatoire)' : 'Image';
@@ -614,6 +658,9 @@ window.saveq = async function() {
   } else if (estDir()) {
     if (!pendingAudio) { msg.textContent = 'Enregistrez l\'audio du trajet.'; msg.className = 'msg err'; return; }
     if (dirSeq.length !== 4) { msg.textContent = 'Touchez les 4 consignes dans l\'ordre.'; msg.className = 'msg err'; return; }
+  } else if (estRout()) {
+    if (!pendingAudio) { msg.textContent = 'Enregistrez l\'audio de la routine.'; msg.className = 'msg err'; return; }
+    if (!routSeq.length) { msg.textContent = 'Touchez au moins une image dans l\'ordre.'; msg.className = 'msg err'; return; }
   } else {
     if (!typesSansContenu.includes(quizCourant.type) && !texte && !pendingImage && !pendingAudio) { msg.textContent = 'Ajoutez au moins un texte, une image ou un audio.'; msg.className = 'msg err'; return; }
     if (!repChoisie) { msg.textContent = 'Choisissez la bonne réponse.'; msg.className = 'msg err'; return; }
@@ -627,6 +674,7 @@ window.saveq = async function() {
     if (estChoix3()) donnees.options = repChoix3.options;
     if (estPres()) donnees.nom = document.getElementById('pres-nom').value.trim();
     if (estDir()) donnees.sequence = dirSeq.slice();
+    if (estRout()) { donnees.sequence = routSeq.slice(); donnees.section = document.getElementById('rout-section').value; }
     if (pendingAudio) donnees.audio = await blobToDataUrl(pendingAudio);
     await addDoc(collection(db, COL_Q), donnees);
     await loadCards();
@@ -642,6 +690,7 @@ window.saveq = async function() {
     [0,1,2].forEach(i => { const o=document.getElementById('opt'+i); if(o) o.value=''; const r=document.getElementById('c3r'+i); if(r) r.checked=false; });
     const pn=document.getElementById('pres-nom'); if(pn) pn.value='';
     dirSeq=[]; const ds=document.getElementById('dir-slots'); if(ds) ds.innerHTML=dirSlotsHtml([]);
+    if (estRout()) { routSeq=[]; renderRout(); }
     setTimeout(() => msg.textContent = '', 2500);
   } catch(e) { msg.textContent = 'Erreur : ' + e.message; msg.className = 'msg err'; }
 };
@@ -665,7 +714,7 @@ function render() {
     div.innerHTML = `
       <span class="pos">${i + 1}</span>
       ${it.image ? `<img src="${it.image}"/>` : '<div style="width:54px;height:54px"></div>'}
-      <div class="txt"><div class="q">${it.texte || (it.image || it.audio ? '' : '<span style=\'color:var(--gris);font-style:italic\'>Question orale ' + (i+1) + '</span>')} ${it.audio ? '🔊' : ''}</div>${estGrille() ? `<div class="r"><span style="color:var(--gris);font-size:0.82rem">🖼️ image ${i+1}${it.texte ? ' · ' + it.texte : ''}</span></div>` : (estPres() ? `<div class="r"><span class="pill" style="background:#e8eef6;color:var(--bleu)">🗣️ ${esc(it.nom||'')}${it.image?' · 🖼️':''}</span></div>` : (estChoix3() ? `<div class="r"><span class="pill" style="background:#e8eef6;color:var(--bleu)">✓ ${esc((it.options||[])[parseInt(it.reponse,10)]||'')}</span></div>` : (estDir() ? `<div class="r"><span class="pill" style="background:#e8eef6;color:var(--bleu)">🧭 ${(it.sequence||[]).length} consignes</span></div>` : `<div class="r"><span class="pill ${it.reponse}">${libRep(quizCourant.type, it.reponse)}</span></div>`)))}</div>
+      <div class="txt"><div class="q">${it.texte || (it.image || it.audio ? '' : '<span style=\'color:var(--gris);font-style:italic\'>Question orale ' + (i+1) + '</span>')} ${it.audio ? '🔊' : ''}</div>${estGrille() ? `<div class="r"><span style="color:var(--gris);font-size:0.82rem">🖼️ image ${i+1}${it.texte ? ' · ' + it.texte : ''}</span></div>` : (estPres() ? `<div class="r"><span class="pill" style="background:#e8eef6;color:var(--bleu)">🗣️ ${esc(it.nom||'')}${it.image?' · 🖼️':''}</span></div>` : (estChoix3() ? `<div class="r"><span class="pill" style="background:#e8eef6;color:var(--bleu)">✓ ${esc((it.options||[])[parseInt(it.reponse,10)]||'')}</span></div>` : (estDir() ? `<div class="r"><span class="pill" style="background:#e8eef6;color:var(--bleu)">🧭 ${(it.sequence||[]).length} consignes</span></div>` : (estRout() ? `<div class="r"><span class="pill" style="background:#e8eef6;color:var(--bleu)">🌅 ${it.section==='ecole'?'Après l\'école':'Le matin'} · ${(it.sequence||[]).length} images</span></div>` : `<div class="r"><span class="pill ${it.reponse}">${libRep(quizCourant.type, it.reponse)}</span></div>`))))}</div>
       <button class="mini" ${i === 0 ? 'disabled' : ''} onclick="monter('${it.id}')">↑</button>
       <button class="mini" ${i === items.length - 1 ? 'disabled' : ''} onclick="descendre('${it.id}')">↓</button>
       ${it.audio ? `<button class="mini" title="Écouter l'audio" onclick="jouerAudioItem('${it.id}')">🔊</button>` : ''}
@@ -714,6 +763,8 @@ window.modifierQ = function(id) {
   document.getElementById('edit-rep-zone').style.display = (estGrille() || estHeure() || estChoix3() || estPres() || estDir()) ? 'none' : '';
   document.getElementById('edit-dir-zone').style.display = estDir() ? '' : 'none';
   if (estDir()) { dirSeqEdit = (it.sequence||[]).slice(); renderDirEdit(); }
+  document.getElementById('edit-rout-zone').style.display = estRout() ? '' : 'none';
+  if (estRout()) { routSeqEdit = (it.sequence||[]).slice(); document.getElementById('edit-rout-section').value = (it.section==='ecole'?'ecole':'matin'); routSectionEdit = it.section==='ecole'?'ecole':'matin'; renderRoutEdit(); }
   document.getElementById('edit-heure-zone').style.display = estHeure() ? '' : 'none';
   document.getElementById('edit-choix3-zone').style.display = estChoix3() ? '' : 'none';
   document.getElementById('edit-pres-zone').style.display = estPres() ? '' : 'none';
@@ -812,9 +863,11 @@ window.enregistrerModifQ = async function() {
   const choix3 = estChoix3();
   const pres = estPres();
   const dir = estDir();
-  if (!grille && !heure && !choix3 && !pres && !dir && !texte) { msg.textContent = 'Entrez un texte.'; msg.className = 'msg err'; return; }
-  if (!grille && !heure && !choix3 && !pres && !dir && !editRep) { msg.textContent = 'Choisissez la bonne réponse.'; msg.className = 'msg err'; return; }
+  const rout = estRout();
+  if (!grille && !heure && !choix3 && !pres && !dir && !rout && !texte) { msg.textContent = 'Entrez un texte.'; msg.className = 'msg err'; return; }
+  if (!grille && !heure && !choix3 && !pres && !dir && !rout && !editRep) { msg.textContent = 'Choisissez la bonne réponse.'; msg.className = 'msg err'; return; }
   if (dir && dirSeqEdit.length !== 4) { msg.textContent = 'Touchez les 4 consignes dans l\'ordre.'; msg.className = 'msg err'; return; }
+  if (rout && !routSeqEdit.length) { msg.textContent = 'Touchez au moins une image dans l\'ordre.'; msg.className = 'msg err'; return; }
   let presNomEdit = null;
   if (pres) {
     if (!texte) { msg.textContent = 'Écrivez le jour et l\'heure.'; msg.className = 'msg err'; return; }
@@ -838,7 +891,7 @@ window.enregistrerModifQ = async function() {
   }
   msg.textContent = 'Sauvegarde...'; msg.className = 'msg';
   try {
-    const maj = grille ? { texte } : (heure ? { texte, reponse: repHeureEdit } : (choix3 ? { texte, reponse: repChoix3Edit.reponse, options: repChoix3Edit.options } : (pres ? { texte, nom: presNomEdit } : (dir ? { texte, sequence: dirSeqEdit.slice() } : { texte, reponse: editRep }))));
+    const maj = grille ? { texte } : (heure ? { texte, reponse: repHeureEdit } : (choix3 ? { texte, reponse: repChoix3Edit.reponse, options: repChoix3Edit.options } : (pres ? { texte, nom: presNomEdit } : (dir ? { texte, sequence: dirSeqEdit.slice() } : (rout ? { texte, sequence: routSeqEdit.slice(), section: document.getElementById('edit-rout-section').value } : { texte, reponse: editRep })))));
     if (editImage) maj.image = editImage;
     if (editAudio) maj.audio = await blobToDataUrl(editAudio);
     else if (editAudioSupprime) maj.audio = null;
@@ -890,6 +943,17 @@ loadQuiz();
     <div id="edit-dir-slots" style="display:flex;gap:8px;margin:8px 0;flex-wrap:wrap"></div>
     <button type="button" class="btn" onclick="dirEffacerEdit()" style="margin-bottom:10px">↩ Effacer</button>
     <div id="edit-dir-images" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px"></div>
+    </div>
+    <div id="edit-rout-zone" style="display:none">
+    <label style="display:block;font-size:0.85rem;color:var(--gris);margin:0.75rem 0 4px">Section de la routine</label>
+    <select id="edit-rout-section" onchange="routChangerSectionEdit()" style="width:100%;padding:9px;border:1.5px solid rgba(26,58,92,0.15);border-radius:8px;font-family:inherit;margin-bottom:8px">
+      <option value="matin">🌅 Le matin</option>
+      <option value="ecole">🏫 Après l'école</option>
+    </select>
+    <label style="display:block;font-size:0.85rem;color:var(--gris);margin:0.5rem 0 4px">La bonne séquence — touche les images dans l'ordre</label>
+    <div id="edit-rout-slots" style="display:flex;gap:8px;margin:8px 0;flex-wrap:wrap"></div>
+    <button type="button" class="btn" onclick="routEffacerEdit()" style="margin-bottom:10px">↩ Effacer</button>
+    <div id="edit-rout-images" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px;max-height:300px;overflow-y:auto"></div>
     </div>
     <div id="edit-choix3-zone" style="display:none">
     <label style="display:block;font-size:0.85rem;color:var(--gris);margin:0.75rem 0 4px">Les 3 choix — coche la bonne</label>
