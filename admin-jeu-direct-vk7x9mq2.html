@@ -667,10 +667,8 @@ window.saveq = async function() {
     if (!pendingImage) { msg.textContent = 'Ajoutez l\'image de l\'objet.'; msg.className = 'msg err'; return; }
     if (!document.getElementById('pres-nom').value.trim()) { msg.textContent = 'Écrivez le nom de la personne.'; msg.className = 'msg err'; return; }
   } else if (estDir()) {
-    if (!pendingAudio) { msg.textContent = 'Enregistrez l\'audio du trajet.'; msg.className = 'msg err'; return; }
     if (!dirSeq.length) { msg.textContent = 'Touchez au moins une consigne dans l\'ordre.'; msg.className = 'msg err'; return; }
   } else if (estRout()) {
-    if (!pendingAudio) { msg.textContent = 'Enregistrez l\'audio de la routine.'; msg.className = 'msg err'; return; }
     if (!routSeq.length) { msg.textContent = 'Touchez au moins une image dans l\'ordre.'; msg.className = 'msg err'; return; }
   } else {
     if (!typesSansContenu.includes(quizCourant.type) && !texte && !pendingImage && !pendingAudio) { msg.textContent = 'Ajoutez au moins un texte, une image ou un audio.'; msg.className = 'msg err'; return; }
