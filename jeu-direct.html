@@ -122,6 +122,14 @@ h2 { font-family: 'Playfair Display', serif; color: var(--bleu); font-size: 1.5r
 .rout-cell.used img { opacity: 0.38; }
 .rout-cell .num { position: absolute; top: 4px; right: 4px; background: var(--vert); color: #fff; width: 26px; height: 26px; border-radius: 50%; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; box-shadow: 0 1px 4px rgba(0,0,0,0.25); }
 .rout-actions { display: flex; gap: 10px; justify-content: center; margin-top: 0.5rem; width: 100%; flex-shrink: 0; }
+.carte-wrap { position: relative; display: inline-block; width: 100%; max-width: 760px; margin: 0 auto; }
+.carte-img { width: 100%; height: auto; display: block; border-radius: 12px; border: 2px solid rgba(26,58,92,0.15); }
+.carte-dot { position: absolute; width: 30px; height: 30px; transform: translate(-50%,-50%); border-radius: 50%; background: rgba(42,82,152,0.9); border: 3px solid #fff; box-shadow: 0 1px 6px rgba(0,0,0,0.45); cursor: pointer; padding: 0; transition: transform .1s; }
+.carte-dot:active { transform: translate(-50%,-50%) scale(0.9); }
+.carte-dot.sel { background: var(--vert); width: 40px; height: 40px; }
+.carte-depart { position: absolute; transform: translate(-50%,-100%); display: flex; flex-direction: column; align-items: center; pointer-events: none; z-index: 2; }
+.carte-depart span { background: var(--vert); color: #fff; font-size: 0.74rem; font-weight: 800; padding: 2px 8px; border-radius: 10px; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,0.3); }
+.carte-depart::after { content: ''; width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 8px solid var(--vert); }
 @media (max-width: 560px) { .grille-board { grid-template-columns: repeat(3, 1fr); } .rout-chosen .ci { width: 56px; height: 38px; } }
 .big-ico { font-size: 4rem; margin-bottom: 1rem; }
 .attente-dot { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--gris); margin:0 3px; animation: blink 1.4s infinite both; }
@@ -158,6 +166,7 @@ const db = getFirestore(app);
 const ETAT_DOC = doc(db, 'jeu-direct-etat', 'partie');
 const COL_JOUEURS = 'jeu-direct-joueurs';
 const COL_Q = 'jeu-direct-questions';
+const COL_QUIZ = 'jeu-direct-quiz';
 
 const TYPES = {
   ipo: [ {v:'interdit',ico:'❌',lib:'Interdit'}, {v:'permis',ico:'✅',lib:'Permis'}, {v:'obligatoire',ico:'❗',lib:'Obligatoire'} ],
@@ -190,6 +199,8 @@ let dirConsignes = [], dirSeq = [], dirActives = [];
 async function chargerConsignes() { if (dirConsignes.length) return; try { const snap = await getDocs(collection(db, 'jeu-direct-directions')); dirConsignes = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b)=>(a.ordre??99)-(b.ordre??99)); } catch(e) { dirConsignes = []; } }
 const COL_ROUT = { matin: 'routine-matin', ecole: 'routine-apres-ecole' };
 let routBanks = {}, routSeq = [], routSection = 'matin';
+let carteCfg = { id: null, image: '', points: [] }, carteSel = null;
+async function chargerCarte() { if (carteCfg.id === etat.quizId) return carteCfg; try { const d = await getDoc(doc(db, COL_QUIZ, etat.quizId)); const data = d.exists() ? d.data() : {}; carteCfg = { id: etat.quizId, image: data.carteImage || '', points: Array.isArray(data.cartePoints) ? data.cartePoints : [] }; } catch(e) { carteCfg = { id: etat.quizId, image: '', points: [] }; } return carteCfg; }
 async function chargerRoutine(section) { if (routBanks[section]) return routBanks[section]; const col = COL_ROUT[section] || COL_ROUT.matin; try { const snap = await getDocs(collection(db, col)); routBanks[section] = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b)=>(a.ordre??99)-(b.ordre??99)); } catch(e) { routBanks[section] = []; } return routBanks[section]; }
 function melangerTab(a){ const r=a.slice(); for(let i=r.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [r[i],r[j]]=[r[j],r[i]]; } return r; }
 let quizChargeId = null;
@@ -380,6 +391,7 @@ async function montrerQuestion() {
   if (etat.type === 'pres') { montrerPres(q); return; }
   if (etat.type === 'dir') { montrerDir(q); return; }
   if (etat.type === 'rout') { montrerRout(q); return; }
+  if (etat.type === 'carte') { montrerCarte(q); return; }
 
   let reps = TYPES[etat.type] || TYPES.ipo;
   if (etat.type === 'choix3' && Array.isArray(q.options)) {
@@ -580,6 +592,33 @@ window.voterRout = function() {
   const seq = Array.isArray(q.sequence) ? q.sequence : [];
   const bon = seq.length === routSeq.length && seq.every((v, i) => v === routSeq[i]);
   mesVotes['q' + etat.questionIndex] = routSeq.join('>');
+  if (bon) monScore++;
+  derniereQuestionVotee = etat.questionIndex;
+  montrerReponseRecue();
+  const ref = doc(db, COL_JOUEURS, monDocId);
+  const payload = { votes: mesVotes, score: monScore };
+  updateDoc(ref, payload).catch(() => { updateDoc(ref, payload).catch(()=>{}); });
+};
+
+// --- type "carte" : l'élève écoute et clique le point d'arrivée sur la carte de la ville ---
+async function montrerCarte(q) {
+  await chargerCarte();
+  carteSel = null;
+  const audioHtml = q.audio ? `<button class="audio-play" onclick="jouerAudioQ()">🔊 Écouter</button>` : '';
+  if (!carteCfg.image || !carteCfg.points.length) { zone.innerHTML = `${audioHtml}<div class="q-texte">La carte n'est pas configurée.</div>`; return; }
+  const texteHtml = q.texte ? `<div class="q-texte">${esc(q.texte)}</div>` : `<div class="q-texte" style="color:var(--gris)">👂 Écoute et clique sur le point d'arrivée</div>`;
+  const dep = q.depart || null;
+  const dots = carteCfg.points.map((p, i) => `<button class="carte-dot" data-i="${i}" style="left:${p.x}%;top:${p.y}%" onclick="carteChoisir(${i})"></button>`).join('');
+  const depHtml = dep ? `<div class="carte-depart" style="left:${dep.x}%;top:${dep.y}%"><span>Départ</span></div>` : '';
+  zone.innerHTML = `${audioHtml}${texteHtml}<div class="carte-wrap"><img src="${carteCfg.image}" class="carte-img" decoding="async"/>${depHtml}${dots}</div><button class="rep" id="btn-valider-carte" style="background:var(--bleu);max-width:220px;margin:0.9rem auto 0;opacity:.5" disabled onclick="voterCarte()">Valider</button>`;
+}
+window.carteChoisir = function(i) { carteSel = i; document.querySelectorAll('.carte-dot').forEach(d => d.classList.toggle('sel', +d.dataset.i === i)); const b = document.getElementById('btn-valider-carte'); if (b) { b.disabled = false; b.style.opacity = '1'; } };
+window.voterCarte = function() {
+  if (aVote || carteSel === null) return;
+  aVote = true;
+  const q = questions[etat.questionIndex];
+  const bon = Number(q.reponse) === carteSel;
+  mesVotes['q' + etat.questionIndex] = String(carteSel);
   if (bon) monScore++;
   derniereQuestionVotee = etat.questionIndex;
   montrerReponseRecue();

@@ -129,6 +129,7 @@ select { width: 100%; padding: 10px 12px; border: 1.5px solid rgba(26,58,92,0.15
         <option value="pres">🗣️ Présentations orales (choisir le nom + l'objet)</option>
         <option value="dir">🧭 Les directions (écouter et placer 4 consignes)</option>
         <option value="rout">🌅 Raconter sa routine (écouter et placer les images dans l'ordre)</option>
+        <option value="carte">🗺️ Les directions dans la ville (carte à cliquer)</option>
       </select>
       <div class="row" style="margin-top:1.25rem">
         <button class="btn btn-primary" onclick="creerQuiz()">Créer le quiz</button>
@@ -148,6 +149,17 @@ select { width: 100%; padding: 10px 12px; border: 1.5px solid rgba(26,58,92,0.15
     <div class="card">
       <h2 id="q-titre">Questions</h2>
       <span class="type-badge" id="q-typebadge"></span>
+      <div id="carte-config" style="display:none;margin-top:1rem;padding:0.9rem 1rem;background:var(--creme);border-radius:10px">
+        <div style="font-size:0.95rem;color:var(--bleu);font-weight:600;margin-bottom:0.5rem">🗺️ La carte de la ville <span style="font-weight:400;color:var(--gris)">(une seule fois pour tout le quiz)</span></div>
+        <div class="upload-zone" id="carte-img-zone" onclick="document.getElementById('carte-img-input').click()">Cliquer pour choisir l'image de la carte<input type="file" id="carte-img-input" accept="image/*" style="display:none" onchange="handleCarteImage(event)"/></div>
+        <div style="font-size:0.82rem;color:var(--gris);margin:8px 0">Clique sur la carte pour poser un point sur chaque bâtiment (ce sont les arrivées possibles).</div>
+        <div id="carte-edit-wrap" style="position:relative;display:none;max-width:560px"></div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn" type="button" onclick="carteRetirerDernier()">↩ Retirer le dernier point</button>
+          <button class="btn btn-primary" type="button" onclick="enregistrerCarte()">💾 Enregistrer la carte</button>
+          <span class="msg" id="carte-msg"></span>
+        </div>
+      </div>
       <div id="import-zone" style="display:none;margin-top:1rem;padding:0.9rem 1rem;background:var(--creme);border-radius:10px">
         <div style="font-size:0.9rem;color:var(--bleu);font-weight:500;margin-bottom:0.5rem">📥 Remplir la grille à partir d'une page de vocabulaire</div>
         <div class="row">
@@ -217,6 +229,12 @@ select { width: 100%; padding: 10px 12px; border: 1.5px solid rgba(26,58,92,0.15
       <button type="button" class="btn" onclick="routEffacer()" style="margin-bottom:10px">↩ Effacer</button>
       <div id="rout-images" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;max-height:340px;overflow-y:auto"></div>
       <div style="font-size:0.82rem;color:var(--gris);margin-top:6px">Enregistre l'<strong>audio de la routine</strong>, choisis la section, puis touche les images dans l'ordre entendu (chaque image une seule fois).</div>
+      </div>
+      <div id="carte-zone" style="display:none">
+      <label>Place le départ et l'arrivée sur la carte</label>
+      <div style="font-size:0.82rem;color:var(--gris);margin:4px 0 8px">Clique sur la carte pour placer le <strong>DÉPART</strong> (vert). Clique sur un point pour désigner l'<strong>ARRIVÉE</strong> (bonne réponse). L'audio et le texte sont facultatifs.</div>
+      <div id="carte-q-wrap" style="position:relative;display:inline-block;max-width:560px"></div>
+      <div id="carte-q-status" style="font-size:0.85rem;color:var(--bleu);margin-top:6px;font-weight:500"></div>
       </div>
       <div class="row" style="margin-top:1.25rem">
         <button class="btn btn-primary" onclick="saveq()">Ajouter la question</button>
@@ -338,7 +356,8 @@ const TYPES = {
   choix3: { nom: '3 choix de réponse', reps: [], choix3: true },
   pres: { nom: 'Présentations orales', reps: [], pres: true },
   dir: { nom: 'Les directions (séquence)', reps: [], dir: true },
-  rout: { nom: 'Raconter sa routine (séquence)', reps: [], rout: true }
+  rout: { nom: 'Raconter sa routine (séquence)', reps: [], rout: true },
+  carte: { nom: 'Les directions dans la ville (carte)', reps: [], carte: true }
 };
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function libRep(type, v) {
