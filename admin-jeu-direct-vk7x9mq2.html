@@ -198,11 +198,13 @@ select { width: 100%; padding: 10px 12px; border: 1.5px solid rgba(26,58,92,0.15
       <div style="font-size:0.82rem;color:var(--gris);margin-top:6px">Le <strong>texte</strong> = le jour et l'heure (ex. « Lundi 25 mars — 11 h 00 »). L'<strong>image</strong> = l'objet présenté. Tous les noms et objets du quiz apparaissent à l'élève.</div>
       </div>
       <div id="dir-zone" style="display:none">
-      <label>La bonne séquence — touche 4 consignes dans l'ordre</label>
+      <label>Catégorie d'images</label>
+      <select id="dir-cat" onchange="dirChangerCat()" style="width:100%;padding:10px;border:1.5px solid rgba(26,58,92,0.15);border-radius:8px;font-family:inherit;font-size:0.95rem;margin-bottom:10px"></select>
+      <label>La bonne séquence — touche les consignes dans l'ordre</label>
       <div id="dir-slots" style="display:flex;gap:8px;margin:8px 0;flex-wrap:wrap"></div>
       <button type="button" class="btn" onclick="dirEffacer()" style="margin-bottom:10px">↩ Effacer</button>
       <div id="dir-images" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px"></div>
-      <div style="font-size:0.82rem;color:var(--gris);margin-top:6px">Enregistre l'<strong>audio du trajet</strong>, puis touche les 4 consignes dans l'ordre (tu peux répéter une image).</div>
+      <div style="font-size:0.82rem;color:var(--gris);margin-top:6px">Choisis la <strong>catégorie</strong>, enregistre l'<strong>audio du trajet</strong>, puis touche les consignes dans l'ordre entendu (tu peux répéter une image).</div>
       </div>
       <div id="rout-zone" style="display:none">
       <label>Section de la routine</label>
@@ -498,27 +500,35 @@ function estHeure() { return (TYPES[quizCourant.type] || {}).heure === true; }
 function estChoix3() { return (TYPES[quizCourant.type] || {}).choix3 === true; }
 function estPres() { return (TYPES[quizCourant.type] || {}).pres === true; }
 function estDir() { return (TYPES[quizCourant.type] || {}).dir === true; }
-let dirConsignes = [], dirSeq = [], dirSeqEdit = [];
+let dirConsignes = [], dirSeq = [], dirSeqEdit = [], dirCatAdd = '', dirCatEdit = '';
+function dirCats() { return [...new Set(dirConsignes.map(c => (c.categorie||'').trim()).filter(Boolean))].sort(); }
+function dirCatOptions(sel) { return `<option value="">— Toutes les images —</option>` + dirCats().map(c => `<option value="${esc(c)}"${c===sel?' selected':''}>${esc(c)}</option>`).join(''); }
 async function chargerConsignes() {
   if (dirConsignes.length) return;
   try { const snap = await getDocs(collection(db, 'jeu-direct-directions')); dirConsignes = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b)=>(a.ordre??99)-(b.ordre??99)); } catch(e) { dirConsignes = []; }
 }
-function dirImgHtml(fn) { return dirConsignes.map(c => `<button type="button" class="dir-img" onclick="${fn}('${c.id}')" title="${esc(c.mot||'')}"><img src="${c.image}" alt=""/></button>`).join(''); }
-function dirSlotsHtml(seq) { let h=''; for (let i=0;i<4;i++){ const c=dirConsignes.find(x=>x.id===seq[i]); h+=`<div class="dir-slot">${c?`<img src="${c.image}"/>`:(i+1)}</div>`; } return h; }
+function dirImgHtml(fn, cat) { const list = cat ? dirConsignes.filter(c => (c.categorie||'').trim() === cat) : dirConsignes; return list.map(c => `<button type="button" class="dir-img" onclick="${fn}('${c.id}')" title="${esc(c.mot||c.categorie||'')}"><img src="${c.image}" alt=""/></button>`).join(''); }
+function dirSlotsHtml(seq) { if (!seq.length) return '<span style="color:var(--gris);font-size:0.85rem;align-self:center">Touche les consignes dans l\'ordre…</span>'; let h=''; seq.forEach((id,i)=>{ const c=dirConsignes.find(x=>x.id===id); h+=`<div class="dir-slot" style="position:relative">${c?`<img src="${c.image}"/>`:(i+1)}<span style="position:absolute;top:-6px;left:-6px;background:var(--vert,#1a7a4a);color:#fff;width:20px;height:20px;border-radius:50%;font-size:0.72rem;font-weight:800;display:flex;align-items:center;justify-content:center">${i+1}</span></div>`; }); return h; }
 async function renderDir() {
   await chargerConsignes();
+  const sel=document.getElementById('dir-cat');
+  if (sel) { const cur = sel.value || dirCatAdd || ''; sel.innerHTML = dirCatOptions(cur); dirCatAdd = sel.value; }
   const imgs=document.getElementById('dir-images'), slots=document.getElementById('dir-slots');
   if (!dirConsignes.length) { imgs.innerHTML='<div style="color:var(--rouge);font-size:0.85rem">Ajoute d\'abord les consignes dans « Les consignes de direction ».</div>'; slots.innerHTML=''; return; }
-  imgs.innerHTML=dirImgHtml('dirAjouter'); slots.innerHTML=dirSlotsHtml(dirSeq);
+  imgs.innerHTML=dirImgHtml('dirAjouter', dirCatAdd); slots.innerHTML=dirSlotsHtml(dirSeq);
 }
-window.dirAjouter=function(id){ if(dirSeq.length<4){ dirSeq.push(id); document.getElementById('dir-slots').innerHTML=dirSlotsHtml(dirSeq); } };
+window.dirChangerCat=function(){ dirCatAdd=document.getElementById('dir-cat').value; dirSeq=[]; document.getElementById('dir-images').innerHTML=dirImgHtml('dirAjouter',dirCatAdd); document.getElementById('dir-slots').innerHTML=dirSlotsHtml(dirSeq); };
+window.dirAjouter=function(id){ dirSeq.push(id); document.getElementById('dir-slots').innerHTML=dirSlotsHtml(dirSeq); };
 window.dirEffacer=function(){ dirSeq.pop(); document.getElementById('dir-slots').innerHTML=dirSlotsHtml(dirSeq); };
 async function renderDirEdit() {
   await chargerConsignes();
-  document.getElementById('edit-dir-images').innerHTML=dirImgHtml('dirAjouterEdit');
+  const sel=document.getElementById('edit-dir-cat');
+  if (sel) { sel.innerHTML = dirCatOptions(dirCatEdit); sel.value = dirCatEdit; }
+  document.getElementById('edit-dir-images').innerHTML=dirImgHtml('dirAjouterEdit', dirCatEdit);
   document.getElementById('edit-dir-slots').innerHTML=dirSlotsHtml(dirSeqEdit);
 }
-window.dirAjouterEdit=function(id){ if(dirSeqEdit.length<4){ dirSeqEdit.push(id); document.getElementById('edit-dir-slots').innerHTML=dirSlotsHtml(dirSeqEdit); } };
+window.dirChangerCatEdit=function(){ dirCatEdit=document.getElementById('edit-dir-cat').value; dirSeqEdit=[]; document.getElementById('edit-dir-images').innerHTML=dirImgHtml('dirAjouterEdit',dirCatEdit); document.getElementById('edit-dir-slots').innerHTML=dirSlotsHtml(dirSeqEdit); };
+window.dirAjouterEdit=function(id){ dirSeqEdit.push(id); document.getElementById('edit-dir-slots').innerHTML=dirSlotsHtml(dirSeqEdit); };
 window.dirEffacerEdit=function(){ dirSeqEdit.pop(); document.getElementById('edit-dir-slots').innerHTML=dirSlotsHtml(dirSeqEdit); };
 // --- type "rout" : banque = une section de la routine (routine-matin / routine-apres-ecole) ---
 function estRout() { return (TYPES[quizCourant.type] || {}).rout === true; }
@@ -658,7 +668,7 @@ window.saveq = async function() {
     if (!document.getElementById('pres-nom').value.trim()) { msg.textContent = 'Écrivez le nom de la personne.'; msg.className = 'msg err'; return; }
   } else if (estDir()) {
     if (!pendingAudio) { msg.textContent = 'Enregistrez l\'audio du trajet.'; msg.className = 'msg err'; return; }
-    if (dirSeq.length !== 4) { msg.textContent = 'Touchez les 4 consignes dans l\'ordre.'; msg.className = 'msg err'; return; }
+    if (!dirSeq.length) { msg.textContent = 'Touchez au moins une consigne dans l\'ordre.'; msg.className = 'msg err'; return; }
   } else if (estRout()) {
     if (!pendingAudio) { msg.textContent = 'Enregistrez l\'audio de la routine.'; msg.className = 'msg err'; return; }
     if (!routSeq.length) { msg.textContent = 'Touchez au moins une image dans l\'ordre.'; msg.className = 'msg err'; return; }
@@ -674,7 +684,7 @@ window.saveq = async function() {
     };
     if (estChoix3()) donnees.options = repChoix3.options;
     if (estPres()) donnees.nom = document.getElementById('pres-nom').value.trim();
-    if (estDir()) donnees.sequence = dirSeq.slice();
+    if (estDir()) { donnees.sequence = dirSeq.slice(); donnees.categorie = dirCatAdd || ''; }
     if (estRout()) { donnees.sequence = routSeq.slice(); donnees.section = document.getElementById('rout-section').value; }
     if (pendingAudio) donnees.audio = await blobToDataUrl(pendingAudio);
     await addDoc(collection(db, COL_Q), donnees);
@@ -715,7 +725,7 @@ function render() {
     div.innerHTML = `
       <span class="pos">${i + 1}</span>
       ${it.image ? `<img src="${it.image}"/>` : '<div style="width:54px;height:54px"></div>'}
-      <div class="txt"><div class="q">${it.texte || (it.image || it.audio ? '' : '<span style=\'color:var(--gris);font-style:italic\'>Question orale ' + (i+1) + '</span>')} ${it.audio ? '🔊' : ''}</div>${estGrille() ? `<div class="r"><span style="color:var(--gris);font-size:0.82rem">🖼️ image ${i+1}${it.texte ? ' · ' + it.texte : ''}</span></div>` : (estPres() ? `<div class="r"><span class="pill" style="background:#e8eef6;color:var(--bleu)">🗣️ ${esc(it.nom||'')}${it.image?' · 🖼️':''}</span></div>` : (estChoix3() ? `<div class="r"><span class="pill" style="background:#e8eef6;color:var(--bleu)">✓ ${esc((it.options||[])[parseInt(it.reponse,10)]||'')}</span></div>` : (estDir() ? `<div class="r"><span class="pill" style="background:#e8eef6;color:var(--bleu)">🧭 ${(it.sequence||[]).length} consignes</span></div>` : (estRout() ? `<div class="r"><span class="pill" style="background:#e8eef6;color:var(--bleu)">🌅 ${it.section==='ecole'?'Après l\'école':'Le matin'} · ${(it.sequence||[]).length} images</span></div>` : `<div class="r"><span class="pill ${it.reponse}">${libRep(quizCourant.type, it.reponse)}</span></div>`))))}</div>
+      <div class="txt"><div class="q">${it.texte || (it.image || it.audio ? '' : '<span style=\'color:var(--gris);font-style:italic\'>Question orale ' + (i+1) + '</span>')} ${it.audio ? '🔊' : ''}</div>${estGrille() ? `<div class="r"><span style="color:var(--gris);font-size:0.82rem">🖼️ image ${i+1}${it.texte ? ' · ' + it.texte : ''}</span></div>` : (estPres() ? `<div class="r"><span class="pill" style="background:#e8eef6;color:var(--bleu)">🗣️ ${esc(it.nom||'')}${it.image?' · 🖼️':''}</span></div>` : (estChoix3() ? `<div class="r"><span class="pill" style="background:#e8eef6;color:var(--bleu)">✓ ${esc((it.options||[])[parseInt(it.reponse,10)]||'')}</span></div>` : (estDir() ? `<div class="r"><span class="pill" style="background:#e8eef6;color:var(--bleu)">🧭 ${it.categorie?esc(it.categorie)+' · ':''}${(it.sequence||[]).length} consignes</span></div>` : (estRout() ? `<div class="r"><span class="pill" style="background:#e8eef6;color:var(--bleu)">🌅 ${it.section==='ecole'?'Après l\'école':'Le matin'} · ${(it.sequence||[]).length} images</span></div>` : `<div class="r"><span class="pill ${it.reponse}">${libRep(quizCourant.type, it.reponse)}</span></div>`))))}</div>
       <button class="mini" ${i === 0 ? 'disabled' : ''} onclick="monter('${it.id}')">↑</button>
       <button class="mini" ${i === items.length - 1 ? 'disabled' : ''} onclick="descendre('${it.id}')">↓</button>
       ${it.audio ? `<button class="mini" title="Écouter l'audio" onclick="jouerAudioItem('${it.id}')">🔊</button>` : ''}
@@ -763,7 +773,7 @@ window.modifierQ = function(id) {
   document.getElementById('edit-msg').textContent = '';
   document.getElementById('edit-rep-zone').style.display = (estGrille() || estHeure() || estChoix3() || estPres() || estDir()) ? 'none' : '';
   document.getElementById('edit-dir-zone').style.display = estDir() ? '' : 'none';
-  if (estDir()) { dirSeqEdit = (it.sequence||[]).slice(); renderDirEdit(); }
+  if (estDir()) { dirSeqEdit = (it.sequence||[]).slice(); dirCatEdit = (it.categorie||''); renderDirEdit(); }
   document.getElementById('edit-rout-zone').style.display = estRout() ? '' : 'none';
   if (estRout()) { routSeqEdit = (it.sequence||[]).slice(); document.getElementById('edit-rout-section').value = (it.section==='ecole'?'ecole':'matin'); routSectionEdit = it.section==='ecole'?'ecole':'matin'; renderRoutEdit(); }
   document.getElementById('edit-heure-zone').style.display = estHeure() ? '' : 'none';
@@ -867,7 +877,7 @@ window.enregistrerModifQ = async function() {
   const rout = estRout();
   if (!grille && !heure && !choix3 && !pres && !dir && !rout && !texte) { msg.textContent = 'Entrez un texte.'; msg.className = 'msg err'; return; }
   if (!grille && !heure && !choix3 && !pres && !dir && !rout && !editRep) { msg.textContent = 'Choisissez la bonne réponse.'; msg.className = 'msg err'; return; }
-  if (dir && dirSeqEdit.length !== 4) { msg.textContent = 'Touchez les 4 consignes dans l\'ordre.'; msg.className = 'msg err'; return; }
+  if (dir && !dirSeqEdit.length) { msg.textContent = 'Touchez au moins une consigne dans l\'ordre.'; msg.className = 'msg err'; return; }
   if (rout && !routSeqEdit.length) { msg.textContent = 'Touchez au moins une image dans l\'ordre.'; msg.className = 'msg err'; return; }
   let presNomEdit = null;
   if (pres) {
@@ -892,7 +902,7 @@ window.enregistrerModifQ = async function() {
   }
   msg.textContent = 'Sauvegarde...'; msg.className = 'msg';
   try {
-    const maj = grille ? { texte } : (heure ? { texte, reponse: repHeureEdit } : (choix3 ? { texte, reponse: repChoix3Edit.reponse, options: repChoix3Edit.options } : (pres ? { texte, nom: presNomEdit } : (dir ? { texte, sequence: dirSeqEdit.slice() } : (rout ? { texte, sequence: routSeqEdit.slice(), section: document.getElementById('edit-rout-section').value } : { texte, reponse: editRep })))));
+    const maj = grille ? { texte } : (heure ? { texte, reponse: repHeureEdit } : (choix3 ? { texte, reponse: repChoix3Edit.reponse, options: repChoix3Edit.options } : (pres ? { texte, nom: presNomEdit } : (dir ? { texte, sequence: dirSeqEdit.slice(), categorie: document.getElementById('edit-dir-cat').value } : (rout ? { texte, sequence: routSeqEdit.slice(), section: document.getElementById('edit-rout-section').value } : { texte, reponse: editRep })))));
     if (editImage) maj.image = editImage;
     if (editAudio) maj.audio = await blobToDataUrl(editAudio);
     else if (editAudioSupprime) maj.audio = null;
@@ -940,7 +950,9 @@ loadQuiz();
     <input type="text" id="edit-pres-nom" placeholder="Ex : Alison" style="width:100%;padding:9px;border:1.5px solid rgba(26,58,92,0.15);border-radius:8px;font-family:inherit"/>
     </div>
     <div id="edit-dir-zone" style="display:none">
-    <label style="display:block;font-size:0.85rem;color:var(--gris);margin:0.75rem 0 4px">La bonne séquence — touche 4 consignes dans l'ordre</label>
+    <label style="display:block;font-size:0.85rem;color:var(--gris);margin:0.75rem 0 4px">Catégorie d'images</label>
+    <select id="edit-dir-cat" onchange="dirChangerCatEdit()" style="width:100%;padding:9px;border:1.5px solid rgba(26,58,92,0.15);border-radius:8px;font-family:inherit;margin-bottom:8px"></select>
+    <label style="display:block;font-size:0.85rem;color:var(--gris);margin:0.5rem 0 4px">La bonne séquence — touche les consignes dans l'ordre</label>
     <div id="edit-dir-slots" style="display:flex;gap:8px;margin:8px 0;flex-wrap:wrap"></div>
     <button type="button" class="btn" onclick="dirEffacerEdit()" style="margin-bottom:10px">↩ Effacer</button>
     <div id="edit-dir-images" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px"></div>
