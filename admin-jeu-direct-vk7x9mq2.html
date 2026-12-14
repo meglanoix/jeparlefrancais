@@ -522,6 +522,7 @@ window.dirAjouter=function(id){ dirSeq.push(id); document.getElementById('dir-sl
 window.dirEffacer=function(){ dirSeq.pop(); document.getElementById('dir-slots').innerHTML=dirSlotsHtml(dirSeq); };
 async function renderDirEdit() {
   await chargerConsignes();
+  if (!dirCatEdit && dirSeqEdit.length) { const cats=[...new Set(dirSeqEdit.map(id=>{const c=dirConsignes.find(x=>x.id===id);return c?(c.categorie||'').trim():'';}).filter(Boolean))]; if (cats.length===1) dirCatEdit=cats[0]; }
   const sel=document.getElementById('edit-dir-cat');
   if (sel) { sel.innerHTML = dirCatOptions(dirCatEdit); sel.value = dirCatEdit; }
   document.getElementById('edit-dir-images').innerHTML=dirImgHtml('dirAjouterEdit', dirCatEdit);

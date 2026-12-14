@@ -495,7 +495,11 @@ function dirSlotsHtml() { if (!dirSeq.length) return `<div class="dir-hint">Touc
 async function montrerDir(q) {
   await chargerConsignes();
   dirSeq = [];
-  const cat = (q.categorie||'').trim();
+  let cat = (q.categorie||'').trim();
+  if (!cat && Array.isArray(q.sequence) && q.sequence.length) {
+    const cats = [...new Set(q.sequence.map(id => { const c = dirConsignes.find(x => x.id === id); return c ? (c.categorie||'').trim() : ''; }).filter(Boolean))];
+    if (cats.length === 1) cat = cats[0];
+  }
   dirActives = cat ? dirConsignes.filter(c => (c.categorie||'').trim() === cat) : dirConsignes.slice();
   const audioHtml = q.audio ? `<button class="audio-play" onclick="jouerAudioQ()">🔊 Écouter</button>` : '';
   if (!dirActives.length) { zone.innerHTML = `${audioHtml}<div class="q-texte">Aucune consigne configurée.</div>`; return; }
