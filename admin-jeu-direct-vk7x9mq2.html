@@ -657,9 +657,7 @@ window.saveq = async function() {
     if (h === '' || m === '' || isNaN(H) || isNaN(M) || H < 0 || H > 23 || M < 0 || M > 59) { msg.textContent = 'Entrez une heure valide (0-23) et des minutes (0-59).'; msg.className = 'msg err'; return; }
     repHeure = H + ':' + String(M).padStart(2, '0');
   } else if (estChoix3()) {
-    if (!texte && !pendingImage && !pendingAudio) { msg.textContent = 'Ajoutez un texte, une image ou un audio pour la question.'; msg.className = 'msg err'; return; }
-    const opts = [0,1,2].map(i => document.getElementById('opt'+i).value.trim());
-    if (opts.some(o => !o)) { msg.textContent = 'Écrivez les 3 réponses.'; msg.className = 'msg err'; return; }
+    const opts = [0,1,2].map(i => document.getElementById('opt'+i).value.trim() || 'Réponse ' + (i+1));
     const sel = document.querySelector('input[name="correct3"]:checked');
     if (!sel) { msg.textContent = 'Cochez la bonne réponse.'; msg.className = 'msg err'; return; }
     repChoix3 = { options: opts, reponse: sel.value };
@@ -886,8 +884,7 @@ window.enregistrerModifQ = async function() {
   }
   let repChoix3Edit = null;
   if (choix3) {
-    const opts = [0,1,2].map(i => document.getElementById('edit-opt'+i).value.trim());
-    if (opts.some(o => !o)) { msg.textContent = 'Écrivez les 3 réponses.'; msg.className = 'msg err'; return; }
+    const opts = [0,1,2].map(i => document.getElementById('edit-opt'+i).value.trim() || 'Réponse ' + (i+1));
     const sel = document.querySelector('input[name="edit-correct3"]:checked');
     if (!sel) { msg.textContent = 'Cochez la bonne réponse.'; msg.className = 'msg err'; return; }
     repChoix3Edit = { options: opts, reponse: sel.value };
